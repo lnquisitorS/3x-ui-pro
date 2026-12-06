@@ -1,0 +1,11 @@
+[Unit]
+Description=Watch 3x-ui SQLite database for AWG changes
+
+[Path]
+PathChanged=/etc/x-ui/
+PathModified=/etc/x-ui/x-ui.db
+PathModified=/etc/x-ui/x-ui.db-wal
+Unit=3x-ui-firewall-sync.service
+
+[Install]
+WantedBy=multi-user.target

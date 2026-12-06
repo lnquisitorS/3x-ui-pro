@@ -1,0 +1,11 @@
+[Unit]
+Description=3x-ui-pro AWG firewall synchronization
+After=x-ui.service ufw.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# Coalesce SQLite traffic-stat writes and bound process churn.
+ExecStartPre=/bin/sleep 10
+ExecStart=/usr/bin/python3 /usr/local/lib/3x-ui-pro/firewall-sync.py
+TimeoutStartSec=180

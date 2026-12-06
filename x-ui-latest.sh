@@ -61,9 +61,13 @@ UNINSTALL="x"
 INSTALL="y"
 AUTODOMAIN="n"
 CFALLOW="n"
+AUTO_FIREWALL="y"
+FIREWALL_RAW="https://raw.githubusercontent.com/lnquisitorS/3x-ui-pro/agent/restore-auto-domain"
 
 # ─── Stop & clean previous install (called from main, after domain validation) ─
 clean_previous_install() {
+    systemctl stop 3x-ui-firewall-sync.path 3x-ui-firewall-sync.timer 2>/dev/null || true
+    systemctl stop 3x-ui-firewall-sync.service 3x-ui-firewall-sync-recheck.service 2>/dev/null || true
     systemctl stop x-ui 2>/dev/null || true
     rm -rf /etc/systemd/system/x-ui.service
     rm -rf /usr/local/x-ui
@@ -128,6 +132,7 @@ mtr_backend_port=$(make_port)
 while [ "$#" -gt 0 ]; do
     case "$1" in
         -auto_domain)      AUTODOMAIN="$2";       shift 2 ;;
+        -auto_firewall)    AUTO_FIREWALL="$2";    shift 2 ;;
         -install)          INSTALL="$2";           shift 2 ;;
         -subdomain)        domain="$2";            shift 2 ;;
         -reality_domain)   reality_domain="$2";    shift 2 ;;
@@ -144,7 +149,18 @@ Pak=$(type apt &>/dev/null && echo "apt" || echo "yum")
 # ─────────────────────────────────────────────────────────────────────────────
 # UNINSTALL
 # ─────────────────────────────────────────────────────────────────────────────
+manage_firewall_sync() {
+    local helper rc=0
+    helper=$(mktemp) || return 1
+    curl -fsSL --retry 3 "${FIREWALL_RAW}/x-ui-firewall-sync.sh" -o "$helper" && bash "$helper" "$1" || rc=$?
+    rm -f "$helper"
+    return "$rc"
+}
+
 uninstall_xui() {
+    if [[ -f /usr/local/lib/3x-ui-pro/firewall-sync.py ]]; then
+        manage_firewall_sync --uninstall || { msg_err "AWG firewall cleanup failed; retry before uninstalling."; exit 1; }
+    fi
     printf 'y\n' | x-ui uninstall 2>/dev/null || true
     rm -rf /etc/x-ui/ /usr/local/x-ui/
     rm -f  /usr/bin/x-ui
@@ -1310,11 +1326,12 @@ setup_cron() {
 # FIREWALL
 # ─────────────────────────────────────────────────────────────────────────────
 setup_firewall() {
-    ufw disable
-    ufw allow 22/tcp
-    ufw allow 80/tcp
-    ufw allow 443/tcp
-    ufw allow 443/udp
+    ufw allow 22/tcp &&
+    ufw allow 80/tcp &&
+    ufw allow 443/tcp &&
+    ufw allow 443/udp &&
+    ufw default deny incoming &&
+    ufw default allow outgoing &&
     ufw --force enable
 }
 
@@ -1366,12 +1383,18 @@ main() {
     install_diagnostics
     tune_system
     setup_cron
-    setup_firewall
+    setup_firewall || { msg_err "UFW configuration failed."; exit 1; }
 
     if ! systemctl is-enabled --quiet x-ui; then
         systemctl daemon-reload && systemctl enable x-ui.service
     fi
     x-ui restart
+
+    if [[ "$AUTO_FIREWALL" == "y" ]]; then
+        manage_firewall_sync --install || { msg_err "AWG firewall sync installation failed; see journalctl -u 3x-ui-firewall-sync-recheck."; exit 1; }
+    elif [[ -f /usr/local/lib/3x-ui-pro/firewall-sync.py ]]; then
+        manage_firewall_sync --uninstall || { msg_err "AWG firewall sync cleanup failed."; exit 1; }
+    fi
 
     show_results
 }

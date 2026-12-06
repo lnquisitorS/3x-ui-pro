@@ -16,6 +16,7 @@ Automated installer for the [3x-ui](https://github.com/MHSanaei/3x-ui) panel wit
 | Component | Description |
 |-----------|-------------|
 | 3x-ui | VPN panel with web UI |
+| AWG Firewall Sync | Automatically reconciles AmneziaWG UDP ports with UFW |
 | nginx | Reverse proxy, SNI routing |
 | certbot | Let's Encrypt SSL |
 | Clash subscription | Serves `clash.yaml` based on User-Agent |
@@ -31,16 +32,27 @@ Automated installer for the [3x-ui](https://github.com/MHSanaei/3x-ui) panel wit
 **Step 1 — download the script**
 
 ```bash
-wget -qO x-ui-latest.sh https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main/x-ui-latest.sh
+wget -qO x-ui-latest.sh https://raw.githubusercontent.com/lnquisitorS/3x-ui-pro/agent/restore-auto-domain/x-ui-latest.sh
 ```
 
 **Step 2 — run it**
 
 ```bash
-bash x-ui-latest.sh -install y
+bash x-ui-latest.sh -install y -auto_domain y
 ```
 
 ---
+## AmneziaWG 3.1 firewall
+
+An event-driven systemd service reads the panel SQLite database without changing it, and a five-minute timer runs a full UFW reconciliation. Only enabled local AWG UDP ports are managed; manually created generic allow rules are left alone. UDP 443 is permanently allowed by the full installer. For an existing installation with active UFW, run as root:
+
+```bash
+wget -qO x-ui-firewall-sync.sh https://raw.githubusercontent.com/lnquisitorS/3x-ui-pro/agent/restore-auto-domain/x-ui-firewall-sync.sh
+bash x-ui-firewall-sync.sh --install
+```
+
+Do not rerun the full installer on an existing server just for firewall sync: it deletes the existing database and configuration. Use `bash x-ui-firewall-sync.sh --uninstall` to remove only the sync and its managed rules. See [CUSTOM_CHANGES.md](CUSTOM_CHANGES.md) for details.
+
 ## Patch
 
 Apply current fixes to an existing installation (no DB changes):
@@ -84,9 +96,11 @@ bash x-ui-latest.sh -uninstall y
 
 | Option | Description |
 |--------|-------------|
+| `-auto_firewall n` | Disable automatic AWG firewall sync (enabled by default) |
 | `-install y` | Install |
 | `-subdomain <domain>` | Panel and subscription domain |
 | `-reality_domain <domain>` | REALITY destination domain |
+| `-auto_domain y` | Auto-detect domain (no manual input) |
 | `-version <version>` | Install specific 3x-ui version (e.g. `3.4.2`), default — latest |
 | `-uninstall y` | Full uninstall |
 

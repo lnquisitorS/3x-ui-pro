@@ -1,0 +1,9 @@
+[Unit]
+Description=Full AWG firewall reconciliation
+After=x-ui.service ufw.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/3x-ui-pro/firewall-sync.py --force
+TimeoutStartSec=180

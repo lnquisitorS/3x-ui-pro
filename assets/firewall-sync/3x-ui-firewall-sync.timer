@@ -1,0 +1,12 @@
+[Unit]
+Description=Periodic fallback for AWG firewall synchronization
+
+[Timer]
+OnBootSec=30s
+OnCalendar=*-*-* *:00/5:00
+AccuracySec=1s
+Persistent=true
+Unit=3x-ui-firewall-sync-recheck.service
+
+[Install]
+WantedBy=timers.target

@@ -1,6 +1,6 @@
 # 3x-ui-pro
 
-> **Наша ветка:** восстановлены авто-домены, исправлена совместимость путей подписки с современной 3x-ui и возвращается автоматический клиент `first` / `subId=first`. Подробности, история проблемы и команды проверки: [CUSTOM_CHANGES.md](CUSTOM_CHANGES.md).
+> **Наша ветка:** восстановлены авто-домены, исправлена совместимость путей подписки с современной 3x-ui и возвращается автоматический клиент `first` / `subId=first`, добавлена синхронизация AWG-портов с UFW. Подробности, история проблемы и команды проверки: [CUSTOM_CHANGES.md](CUSTOM_CHANGES.md).
 
 🇬🇧 [English version](README_EN.md)
 
@@ -18,6 +18,7 @@
 | Компонент | Описание |
 |-----------|----------|
 | 3x-ui | VPN-панель с веб-интерфейсом |
+| AWG Firewall Sync | Автоматическое управление UDP-портами AmneziaWG через UFW |
 | nginx | Обратный прокси, SNI-роутинг |
 | certbot | Let's Encrypt SSL |
 | Clash-подписка | Автоматическая выдача `clash.yaml` по User-Agent |
@@ -33,16 +34,20 @@
 **Шаг 1 — скачать скрипт**
 
 ```bash
-wget -qO x-ui-latest.sh https://raw.githubusercontent.com/mozaroc/3x-ui-pro/main/x-ui-latest.sh
+wget -qO x-ui-latest.sh https://raw.githubusercontent.com/lnquisitorS/3x-ui-pro/agent/restore-auto-domain/x-ui-latest.sh
 ```
 
 **Шаг 2 — запустить**
 
 ```bash
-bash x-ui-latest.sh
+bash x-ui-latest.sh -install y -auto_domain y
 ```
 
 ---
+## AWG 3.1 и файрвол
+
+Порты включённых локальных AWG-подключений синхронизируются с UFW автоматически; 443/UDP разрешён постоянно. Для уже установленного сервера используйте отдельный [помощник установки](CUSTOM_CHANGES.md#5-автоматическое-открытие-портов-amneziawg-31), не полный установщик (он удаляет прежнюю базу).
+
 ## Патч
 
 Применить текущие фиксы к существующей установке (без изменений БД):
@@ -86,6 +91,7 @@ bash x-ui-latest.sh -uninstall y
 
 | Параметр | Описание |
 |----------|----------|
+| `-auto_firewall n` | Отключить синхронизацию AWG-портов (по умолчанию включена) |
 | `-install n` | Пропустить установку системных пакетов (по умолчанию `y`) |
 | `-subdomain <домен>` | Домен панели и подписок |
 | `-reality_domain <домен>` | Домен назначения для REALITY |
